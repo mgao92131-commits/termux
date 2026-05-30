@@ -991,6 +991,9 @@ public final class TerminalView extends View {
         int newRows = Math.max(4, (viewHeight - mRenderer.mFontLineSpacingAndAscent) / mRenderer.mFontLineSpacing);
 
         if (mEmulator == null || (newColumns != mEmulator.mColumns || newRows != mEmulator.mRows)) {
+            boolean wasScrolledToBottom = mTopRow == 0;
+            int scrollOffset = mEmulator == null ? 0 : mEmulator.getScreen().getActiveTranscriptRows() + mTopRow;
+
             mTermSession.updateSize(newColumns, newRows, (int) mRenderer.getFontWidth(), mRenderer.getFontLineSpacing());
             mEmulator = mTermSession.getEmulator();
             mClient.onEmulatorSet();
@@ -999,7 +1002,12 @@ public final class TerminalView extends View {
             if (mTerminalCursorBlinkerRunnable != null)
                 mTerminalCursorBlinkerRunnable.setEmulator(mEmulator);
 
-            mTopRow = 0;
+            if (wasScrolledToBottom) {
+                mTopRow = 0;
+            } else {
+                int rowsInHistory = mEmulator.getScreen().getActiveTranscriptRows();
+                mTopRow = Math.min(0, Math.max(-rowsInHistory, scrollOffset - rowsInHistory));
+            }
             scrollTo(0, 0);
             invalidate();
         }

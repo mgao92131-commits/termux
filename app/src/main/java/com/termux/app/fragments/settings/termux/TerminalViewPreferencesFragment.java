@@ -63,6 +63,22 @@ class TerminalViewPreferencesDataStore extends PreferenceDataStore {
     }
 
     @Override
+    public void putInt(String key, int value) {
+        if (mPreferences == null) return;
+        if (key == null) return;
+
+        switch (key) {
+            case "fontsize":
+                int[] sizes = TermuxAppSharedPreferences.getDefaultFontSizes(mContext);
+                value = Math.max(sizes[1], Math.min(value, sizes[2]));
+                mPreferences.setFontSize(value);
+                break;
+            default:
+                break;
+        }
+    }
+
+    @Override
     public boolean getBoolean(String key, boolean defValue) {
         if (mPreferences == null) return false;
 
@@ -71,6 +87,18 @@ class TerminalViewPreferencesDataStore extends PreferenceDataStore {
                 return mPreferences.isTerminalMarginAdjustmentEnabled();
             default:
                 return false;
+        }
+    }
+
+    @Override
+    public int getInt(String key, int defValue) {
+        if (mPreferences == null) return defValue;
+
+        switch (key) {
+            case "fontsize":
+                return mPreferences.getFontSize();
+            default:
+                return defValue;
         }
     }
 

@@ -131,12 +131,7 @@ public class TermuxAppSharedPreferences extends AppSharedPreferences {
         // to prevent invisible text due to zoom be mistake:
         sizes[1] = (int) (4f * dipInPixels); // min
 
-        // http://www.google.com/design/spec/style/typography.html#typography-line-height
-        int defaultFontSize = Math.round(12 * dipInPixels);
-        // Make it divisible by 2 since that is the minimal adjustment step:
-        if (defaultFontSize % 2 == 1) defaultFontSize--;
-
-        sizes[0] = defaultFontSize; // default
+        sizes[0] = 26; // default
 
         sizes[2] = 256; // max
 
