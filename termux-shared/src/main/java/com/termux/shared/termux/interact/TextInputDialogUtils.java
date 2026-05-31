@@ -7,6 +7,7 @@ import android.text.Selection;
 import android.util.TypedValue;
 import android.view.KeyEvent;
 import android.view.ViewGroup.LayoutParams;
+import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 
@@ -66,6 +67,12 @@ public final class TextInputDialogUtils {
 
         dialogHolder[0] = builder.create();
         dialogHolder[0].setCanceledOnTouchOutside(false);
+
+        input.requestFocus();
+        if (dialogHolder[0].getWindow() != null) {
+            dialogHolder[0].getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        }
+
         dialogHolder[0].show();
     }
 

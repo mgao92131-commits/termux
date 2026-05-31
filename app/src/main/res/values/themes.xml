@@ -23,6 +23,9 @@
 
         <item name="android:windowBackground">@color/black</item>
 
+        <item name="alertDialogTheme">@style/Theme.Termux.BlackAndWhite.Dialog</item>
+        <item name="materialAlertDialogTheme">@style/Theme.Termux.BlackAndWhite.Dialog</item>
+
         <!-- Avoid action mode toolbar pushing down terminal content when
              selecting text on pre-6.0 (non-floating toolbar). -->
         <item name="android:windowActionModeOverlay">true</item>
@@ -44,6 +47,52 @@
         <item name="extraKeysButtonActiveTextColor">@color/red_400</item>
         <item name="extraKeysButtonBackgroundColor">@color/black</item>
         <item name="extraKeysButtonActiveBackgroundColor">@color/grey_500</item>
+    </style>
+
+    <!-- Termux Dialog Black and White theme -->
+    <style name="Theme.Termux.BlackAndWhite.Dialog" parent="Theme.MaterialComponents.DayNight.Dialog.Alert">
+        <!-- Dialog surface background -->
+        <item name="colorSurface">@color/black</item>
+        <item name="colorOnSurface">@color/white</item>
+        <item name="android:windowBackground">@color/black</item>
+
+        <!-- Button and accent colors -->
+        <item name="colorPrimary">@color/white</item>
+        <item name="colorSecondary">@color/white</item>
+        <item name="colorAccent">@color/white</item>
+        <item name="colorControlActivated">@color/white</item>
+        <item name="colorControlNormal">@color/grey_500</item>
+
+        <!-- Text colors -->
+        <item name="android:textColorPrimary">@color/white</item>
+        <item name="android:textColorSecondary">@color/grey_500</item>
+    </style>
+
+    <!-- TermuxSettings DayNight NoActionBar theme (Black and White). -->
+    <style name="Theme.TermuxSettings.DayNight.NoActionBar" parent="Theme.TermuxApp.DayNight.NoActionBar">
+        <!-- Primary brand color. -->
+        <item name="colorPrimary">@color/black</item>
+        <item name="colorPrimaryDark">@color/black</item>
+        <item name="colorPrimaryVariant">@color/black</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/white</item>
+        <item name="colorSecondaryVariant">@color/white</item>
+        <item name="colorOnSecondary">@color/black</item>
+        <item name="colorAccent">@color/white</item>
+        <item name="colorSurface">@color/black</item>
+        <item name="colorOnSurface">@color/white</item>
+
+        <item name="android:windowBackground">@color/black</item>
+        <item name="android:textColorPrimary">@color/white</item>
+        <item name="android:textColorSecondary">@color/grey_500</item>
+        <item name="android:textColorPrimaryInverse">@color/black</item>
+        <item name="android:textColorSecondaryInverse">@color/grey_900</item>
+
+        <item name="colorControlActivated">@color/white</item>
+        <item name="colorControlNormal">@color/grey_500</item>
+
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
     </style>
 
 </resources>
