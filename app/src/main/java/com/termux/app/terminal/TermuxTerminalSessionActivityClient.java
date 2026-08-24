@@ -125,14 +125,10 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
     public void onTitleChanged(@NonNull TerminalSession updatedSession) {
         if (!mActivity.isVisible()) return;
 
-        if (updatedSession != mActivity.getCurrentSession()) {
-            // Only show toast for other sessions than the current one, since the user
-            // probably consciously caused the title change to change in the current session
-            // and don't want an annoying toast for that.
-            mActivity.showToast(toToastTitle(updatedSession), true);
-        }
-
-        termuxSessionListNotifyUpdated();
+        boolean isCurrentSession = updatedSession == mActivity.getCurrentSession();
+        mActivity.termuxSessionListNotifyUpdated();
+        if (isCurrentSession)
+            mActivity.updateTerminalSessionTitle();
     }
 
     @Override
@@ -158,11 +154,15 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
                 Logger.logVerbose(LOG_TAG, "The \"" + finishedSession.mSessionName + "\" session will be force finished automatically since result in pending.");
         }
 
-        if (mActivity.isVisible() && finishedSession != mActivity.getCurrentSession()) {
-            // Show toast for non-current sessions that exit.
+        int exitStatus = finishedSession.getExitStatus();
+        if (mActivity.isVisible() && finishedSession != mActivity.getCurrentSession() &&
+            exitStatus != 0 && exitStatus != 130) {
+            // Only show a toast when a non-current session exits unexpectedly.
             // Verify that session was not removed before we got told about it finishing:
-            if (index >= 0)
-                mActivity.showToast(toToastTitle(finishedSession) + " - exited", true);
+            if (index >= 0) {
+                mActivity.showToast(mActivity.getString(R.string.error_terminal_session_exited,
+                    toToastTitle(finishedSession), exitStatus), true);
+            }
         }
 
         if (mActivity.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
@@ -293,26 +293,13 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
     public void setCurrentSession(TerminalSession session) {
         if (session == null) return;
 
-        if (mActivity.getTerminalView().attachSession(session)) {
-            // notify about switched session if not already displaying the session
-            notifyOfSessionChange();
-        }
+        mActivity.getTerminalView().attachSession(session);
 
         // We call the following even when the session is already being displayed since config may
         // be stale, like current session not selected or scrolled to.
         checkAndScrollToSession(session);
         updateBackgroundColor();
-    }
-
-    void notifyOfSessionChange() {
-        if (!mActivity.isVisible()) return;
-
-        TerminalSession session = mActivity.getCurrentSession();
-        if (session == null) return;
-
-        if (!mActivity.getProperties().areTerminalSessionChangeToastsDisabled()) {
-            mActivity.showToast(toToastTitle(session), false);
-        }
+        mActivity.updateTerminalSessionTitle();
     }
 
     public void switchToSession(boolean forward) {
@@ -349,6 +336,8 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
         TextInputDialogUtils.textInput(mActivity, R.string.title_rename_session, sessionToRename.mSessionName, R.string.action_rename_session_confirm, text -> {
             renameSession(sessionToRename, text);
             termuxSessionListNotifyUpdated();
+            if (sessionToRename == mActivity.getCurrentSession())
+                mActivity.updateTerminalSessionTitle();
         }, -1, null, -1, null, null);
     }
 
@@ -365,7 +354,10 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
 
     public void addNewSession(boolean isFailSafe, String sessionName) {
         TermuxService service = mActivity.getTermuxService();
-        if (service == null) return;
+        if (service == null) {
+            mActivity.showToast(mActivity.getString(R.string.error_create_terminal_session_failed), true);
+            return;
+        }
 
         if (service.getTermuxSessionsSize() >= MAX_SESSIONS) {
             new AlertDialog.Builder(mActivity).setTitle(R.string.title_max_terminals_reached).setMessage(R.string.msg_max_terminals_reached)
@@ -381,7 +373,10 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
             }
 
             TermuxSession newTermuxSession = service.createTermuxSession(null, null, null, workingDirectory, isFailSafe, sessionName);
-            if (newTermuxSession == null) return;
+            if (newTermuxSession == null) {
+                mActivity.showToast(mActivity.getString(R.string.error_create_terminal_session_failed), true);
+                return;
+            }
 
             TerminalSession newTerminalSession = newTermuxSession.getTerminalSession();
             setCurrentSession(newTerminalSession);
@@ -433,9 +428,16 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
     public void removeFinishedSession(TerminalSession finishedSession) {
         // Return pressed with finished session - remove it.
         TermuxService service = mActivity.getTermuxService();
-        if (service == null) return;
+        if (service == null || finishedSession == null) {
+            mActivity.showToast(mActivity.getString(R.string.error_close_terminal_session_failed), true);
+            return;
+        }
 
         int index = service.removeTermuxSession(finishedSession);
+        if (index < 0) {
+            mActivity.showToast(mActivity.getString(R.string.error_close_terminal_session_failed), true);
+            return;
+        }
 
         int size = service.getTermuxSessionsSize();
         if (size == 0) {
@@ -446,8 +448,11 @@ public class TermuxTerminalSessionActivityClient extends TermuxTerminalSessionCl
                 index = size - 1;
             }
             TermuxSession termuxSession = service.getTermuxSession(index);
-            if (termuxSession != null)
+            if (termuxSession != null) {
                 setCurrentSession(termuxSession.getTerminalSession());
+            } else {
+                mActivity.showToast(mActivity.getString(R.string.error_close_terminal_session_failed), true);
+            }
         }
     }
 

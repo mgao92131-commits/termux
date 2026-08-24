@@ -28,15 +28,64 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent">
 
-                <com.termux.view.TerminalView
-                    android:id="@+id/terminal_view"
+                <LinearLayout
+                    android:id="@+id/terminal_session_page"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:defaultFocusHighlightEnabled="false"
-                    android:focusableInTouchMode="true"
-                    android:scrollbarThumbVertical="@drawable/terminal_scroll_shape"
-                    android:scrollbars="vertical"
-                    tools:ignore="UnusedAttribute" />
+                    android:orientation="vertical">
+
+                    <RelativeLayout
+                        android:id="@+id/terminal_session_appbar"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="56dp"
+                        android:background="@color/black"
+                        android:paddingHorizontal="18dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_alignParentStart="true"
+                            android:layout_centerVertical="true"
+                            android:gravity="center_vertical"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/terminal_appbar_title"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:textColor="@color/white"
+                                android:textSize="18sp"
+                                android:textStyle="bold"
+                                tools:text="dev-server" />
+
+                            <TextView
+                                android:id="@+id/terminal_appbar_subtitle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:textColor="@color/grey_400"
+                                android:textSize="12sp"
+                                android:visibility="gone"
+                                tools:text="vim server.py"
+                                tools:visibility="visible" />
+                        </LinearLayout>
+                    </RelativeLayout>
+
+                    <com.termux.view.TerminalView
+                        android:id="@+id/terminal_view"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:defaultFocusHighlightEnabled="false"
+                        android:focusableInTouchMode="true"
+                        android:scrollbarThumbVertical="@drawable/terminal_scroll_shape"
+                        android:scrollbars="vertical"
+                        tools:ignore="UnusedAttribute" />
+                </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/session_home_page"
@@ -56,20 +105,25 @@
                         android:paddingHorizontal="18dp">
 
                         <TextView
-                            android:id="@+id/appbar_title"
+                            android:id="@+id/home_appbar_title"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_alignParentStart="true"
                             android:layout_centerVertical="true"
+                            android:layout_toStartOf="@id/home_appbar_actions"
+                            android:ellipsize="end"
+                            android:maxLines="1"
                             android:text="@string/application_name"
                             android:textColor="@color/white"
                             android:textSize="20sp"
                             android:textStyle="bold" />
 
                         <LinearLayout
+                            android:id="@+id/home_appbar_actions"
                             android:layout_width="wrap_content"
-                            android:layout_height="match_parent"
+                            android:layout_height="wrap_content"
                             android:layout_alignParentEnd="true"
+                            android:layout_centerVertical="true"
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
@@ -102,23 +156,14 @@
                         android:layout_height="match_parent"
                         android:orientation="vertical"
                         android:paddingStart="18dp"
+                        android:paddingTop="8dp"
                         android:paddingEnd="18dp"
                         android:paddingBottom="14dp">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="22dp"
-                            android:text="@string/termux_home_sessions_title"
-                            android:textColor="@color/white"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
 
                         <ListView
                             android:id="@+id/home_terminal_sessions_list"
                             android:layout_width="match_parent"
                             android:layout_height="0dp"
-                            android:layout_marginTop="8dp"
                             android:layout_weight="1"
                             android:cacheColorHint="@android:color/transparent"
                             android:clipToPadding="false"

@@ -72,9 +72,9 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
         );
         sessionRowView.setActivated(sessionAtRow.equals(mActivity.getCurrentSession()));
 
-        String name = sessionAtRow.mSessionName;
-        String sessionTitle = sessionAtRow.getTitle();
-        String cwd = sessionAtRow.getCwd();
+        String name = normalizeSessionLabel(sessionAtRow.mSessionName);
+        String sessionTitle = normalizeSessionLabel(sessionAtRow.getTitle());
+        String cwd = normalizeSessionLabel(sessionAtRow.getCwd());
         if (cwd != null) {
             if (cwd.equals(com.termux.shared.termux.TermuxConstants.TERMUX_HOME_DIR_PATH)) {
                 cwd = "~";
@@ -83,45 +83,29 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
             }
         }
 
-        // First line: session name if set, otherwise current working directory, otherwise terminal title, otherwise default
-        String numberPart = "[" + (position + 1) + "] ";
+        // Match the terminal page AppBar: name first, then terminal title, then working directory.
+        String numberPart = "[" + (position + 1) + "]";
         String firstLine;
-        if (!TextUtils.isEmpty(name)) {
+        String subtitle = null;
+        if (name != null) {
             firstLine = name;
-        } else if (!TextUtils.isEmpty(cwd)) {
-            firstLine = cwd;
-        } else if (!TextUtils.isEmpty(sessionTitle)) {
-            firstLine = sessionTitle;
+            subtitle = sessionTitle != null ? sessionTitle : cwd;
         } else {
-            firstLine = "Session " + (position + 1);
+            firstLine = sessionTitle != null ? sessionTitle : cwd;
         }
 
-        String fullFirstLine = numberPart + firstLine;
+        String fullFirstLine = firstLine == null ? numberPart : numberPart + " " + firstLine;
         SpannableString firstLineStyled = new SpannableString(fullFirstLine);
         firstLineStyled.setSpan(new StyleSpan(Typeface.BOLD), 0, fullFirstLine.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         sessionTitleView.setText(firstLineStyled);
 
-        // Second line: show details
+        // Only named sessions need a second line; hide duplicate details.
         if (sessionSubtitleView != null) {
-            StringBuilder subtitle = new StringBuilder();
-            if (!TextUtils.isEmpty(name)) {
-                if (!TextUtils.isEmpty(cwd)) {
-                    subtitle.append(cwd);
-                }
-                if (!TextUtils.isEmpty(sessionTitle)) {
-                    if (subtitle.length() > 0) subtitle.append(" — ");
-                    subtitle.append(sessionTitle);
-                }
-            } else {
-                if (!TextUtils.isEmpty(sessionTitle)) {
-                    subtitle.append(sessionTitle);
-                }
-            }
-
-            if (subtitle.length() > 0) {
-                sessionSubtitleView.setText(subtitle.toString());
+            if (subtitle != null && !subtitle.equals(firstLine)) {
+                sessionSubtitleView.setText(subtitle);
                 sessionSubtitleView.setVisibility(View.VISIBLE);
             } else {
+                sessionSubtitleView.setText(null);
                 sessionSubtitleView.setVisibility(View.GONE);
             }
         }
@@ -157,6 +141,13 @@ public class TermuxSessionsListViewController extends ArrayAdapter<TermuxSession
         }
 
         return sessionRowView;
+    }
+
+    private static String normalizeSessionLabel(String value) {
+        if (TextUtils.isEmpty(value)) return null;
+
+        String normalizedValue = value.replace('\r', ' ').replace('\n', ' ').trim();
+        return TextUtils.isEmpty(normalizedValue) ? null : normalizedValue;
     }
 
     @Override

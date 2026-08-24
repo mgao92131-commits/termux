@@ -460,17 +460,24 @@ public final class TerminalView extends View {
         int rowsInHistory = mEmulator.getScreen().getActiveTranscriptRows();
         if (mTopRow < -rowsInHistory) mTopRow = -rowsInHistory;
 
-        if (isSelectingText() || mEmulator.isAutoScrollDisabled()) {
+        boolean selectingText = isSelectingText();
+        boolean autoScrollDisabled = mEmulator.isAutoScrollDisabled();
+        boolean scrolledAwayFromBottom = mTopRow != 0;
 
-            // Do not scroll when selecting text.
+        if (selectingText || autoScrollDisabled || scrolledAwayFromBottom) {
+
+            // Do not follow new output while selecting text, auto-scroll is disabled,
+            // or the user has manually scrolled away from the bottom.
             int rowShift = mEmulator.getScrollCounter();
             if (-mTopRow + rowShift > rowsInHistory) {
-                // .. unless we're hitting the end of history transcript, in which
-                // case we abort text selection and scroll to end.
-                if (isSelectingText())
+                // If selected text is pushed out of history, abort text selection
+                // and allow the view to follow new output to the bottom.
+                if (selectingText)
                     stopTextSelectionMode();
 
-                if (mEmulator.isAutoScrollDisabled()) {
+                // For explicit or gesture-driven scrollback holds, keep showing the
+                // oldest available history instead of jumping to the bottom.
+                if (autoScrollDisabled || (!selectingText && scrolledAwayFromBottom)) {
                     mTopRow = -rowsInHistory;
                     skipScrolling = true;
                 }

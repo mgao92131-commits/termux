@@ -12,6 +12,7 @@ import android.content.ServiceConnection;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.text.TextUtils;
 import android.view.ContextMenu;
 import android.view.ContextMenu.ContextMenuInfo;
 import android.view.Gravity;
@@ -24,6 +25,7 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ListView;
 import android.widget.RelativeLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.FrameLayout;
 import android.view.inputmethod.InputMethodManager;
@@ -44,6 +46,7 @@ import com.termux.shared.termux.TermuxConstants.TERMUX_APP.TERMUX_ACTIVITY;
 import com.termux.app.activities.HelpActivity;
 import com.termux.app.activities.SettingsActivity;
 import com.termux.shared.termux.crash.TermuxCrashUtils;
+import com.termux.shared.termux.file.TermuxFileUtils;
 import com.termux.shared.termux.settings.preferences.TermuxAppSharedPreferences;
 import com.termux.app.terminal.TermuxSessionsListViewController;
 import com.termux.app.terminal.io.TerminalToolbarViewPager;
@@ -422,6 +425,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         // Update the {@link TerminalSession} and {@link TerminalEmulator} clients.
         mTermuxService.setTermuxTerminalSessionClient(mTermuxTerminalSessionActivityClient);
+        updateTerminalSessionTitle();
     }
 
     @Override
@@ -618,6 +622,16 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     }
 
     public void showTerminalPage() {
+        TerminalSession currentSession = getCurrentSession();
+        if (mTermuxService == null || currentSession == null ||
+            mTermuxService.getIndexOfSession(currentSession) < 0) {
+            showSessionHomePage();
+            return;
+        }
+
+        View terminalSessionPage = findViewById(R.id.terminal_session_page);
+        if (terminalSessionPage != null) terminalSessionPage.setVisibility(View.VISIBLE);
+
         View sessionHomePage = findViewById(R.id.session_home_page);
         if (sessionHomePage != null) sessionHomePage.setVisibility(View.GONE);
 
@@ -626,6 +640,7 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             terminalToolbarViewPager.setVisibility(mPreferences.shouldShowTerminalToolbar() ? View.VISIBLE : View.GONE);
 
         mIsTerminalPageVisible = true;
+        updateTerminalSessionTitle();
         mTerminalView.requestFocus();
         mTerminalView.updateSize();
     }
@@ -646,6 +661,58 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
         mIsTerminalPageVisible = false;
         if (mTermuxSessionListViewController != null) mTermuxSessionListViewController.notifyDataSetChanged();
+    }
+
+    /** Update the terminal page AppBar with details for the currently active session. */
+    public void updateTerminalSessionTitle() {
+        TextView titleView = findViewById(R.id.terminal_appbar_title);
+        TextView subtitleView = findViewById(R.id.terminal_appbar_subtitle);
+        if (titleView == null || subtitleView == null) return;
+
+        TerminalSession currentSession = getCurrentSession();
+        int sessionIndex = mTermuxService == null ? -1 : mTermuxService.getIndexOfSession(currentSession);
+        if (currentSession == null || sessionIndex < 0) {
+            titleView.setText(null);
+            subtitleView.setText(null);
+            subtitleView.setVisibility(View.GONE);
+            return;
+        }
+
+        String sessionName = normalizeTerminalSessionLabel(currentSession.mSessionName);
+        String terminalTitle = normalizeTerminalSessionLabel(currentSession.getTitle());
+        String workingDirectory = normalizeTerminalSessionLabel(currentSession.getCwd());
+        if (workingDirectory != null) {
+            workingDirectory = TermuxConstants.TERMUX_HOME_DIR_PATH.equals(workingDirectory) ?
+                "~" : TermuxFileUtils.getUnExpandedTermuxPath(workingDirectory);
+        }
+
+        String title;
+        String subtitle = null;
+        if (sessionName != null) {
+            title = sessionName;
+            subtitle = terminalTitle != null ? terminalTitle : workingDirectory;
+        } else {
+            title = terminalTitle != null ? terminalTitle : workingDirectory;
+            if (title == null)
+                title = getString(R.string.termux_terminal_session_fallback, sessionIndex + 1);
+        }
+
+        titleView.setText(title);
+        if (subtitle != null && !subtitle.equals(title)) {
+            subtitleView.setText(subtitle);
+            subtitleView.setVisibility(View.VISIBLE);
+        } else {
+            subtitleView.setText(null);
+            subtitleView.setVisibility(View.GONE);
+        }
+    }
+
+    @Nullable
+    private static String normalizeTerminalSessionLabel(String value) {
+        if (TextUtils.isEmpty(value)) return null;
+
+        String normalizedValue = value.replace('\r', ' ').replace('\n', ' ').trim();
+        return TextUtils.isEmpty(normalizedValue) ? null : normalizedValue;
     }
 
     public boolean isTerminalPageVisible() {
@@ -900,7 +967,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
 
 
     public void termuxSessionListNotifyUpdated() {
-        mTermuxSessionListViewController.notifyDataSetChanged();
+        if (mTermuxSessionListViewController != null)
+            mTermuxSessionListViewController.notifyDataSetChanged();
     }
 
     public boolean isVisible() {
